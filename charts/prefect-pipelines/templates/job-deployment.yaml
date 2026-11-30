@@ -106,9 +106,13 @@ spec:
                     - prefect.deployments.steps.set_working_directory:
                         directory: {{ dir $flow.path }}
 
-                  # run once at time, assume idempotency
-                  concurrency_limit: {{ $flow.concurrencyLimit | default 1 }}
-                  collision_strategy: SKIP
+                  # One run at a time. A run due while another holds the slot is
+                  # cancelled, not queued: after an outage the backlog collapses to
+                  # one run instead of replaying every missed schedule. prefect deploy
+                  # reads the strategy only inside concurrency_limit.
+                  concurrency_limit:
+                    limit: {{ $flow.concurrencyLimit | default 1 }}
+                    collision_strategy: CANCEL_NEW
                   {{- if $.Values.global.paused }}
                   # global.paused: registered paused, its schedule inactive (nothing runs).
                   paused: true
