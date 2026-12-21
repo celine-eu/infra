@@ -279,6 +279,22 @@ def test_postgres_cluster_pinned_only_when_asked():
     assert found["Cluster/postgis1"] == f"{POSTGIS}:17@{D}"
 
 
+def test_postgis_tag_named_moves_cluster_and_jobs():
+    tag = "17-3.6-standard-trixie"
+    override = POSTGRES + f"  postgis_image_tag: {tag}\n  pin_cluster_image: true\n" + digests(POSTGIS, tag)
+    found = images(render("0010-core.yaml.gotmpl", "postgres-db", override))
+    assert found["Cluster/postgis1"] == f"{POSTGIS}:{tag}@{D}"
+    assert {v for k, v in found.items() if k.startswith("Job/")} == {f"{POSTGIS}:{tag}@{D}"}
+
+
+def test_postgis_tag_named_unpinned_without_its_digest():
+    """The map keyed by the old tag does not pin the new one."""
+    tag = "17-3.6-standard-trixie"
+    override = POSTGRES + f"  postgis_image_tag: {tag}\n  pin_cluster_image: true\n" + digests(POSTGIS, "17")
+    found = images(render("0010-core.yaml.gotmpl", "postgres-db", override))
+    assert found["Cluster/postgis1"] == f"{POSTGIS}:{tag}"
+
+
 def test_pooler_pgbouncer_pinned_where_its_tag_is_named():
     override = (POSTGRES + "  pgbouncer_image_tag: 1.24.1\n"
                 + digests("ghcr.io/cloudnative-pg/pgbouncer", "1.24.1"))

@@ -401,6 +401,7 @@ An environment pins images by digest in one map, by repository and tag:
 | `image_digests.<repository>.<tag>` | `sha256:<64 hex>`. A container whose `repository:tag` is listed runs `repository:tag@sha256:…`; the `app.kubernetes.io/version` label keeps the tag. Keyed by tag: a tag bumped without its digest runs unpinned, never the old image under the new name. A value that is not a sha256 digest stops the render. Unset: images by tag |
 | `ingress_controller.image_tag`, `oauth2_proxy.image_tag` | name the Traefik / oauth2-proxy tag (otherwise the chart's), so the map can pin it |
 | `postgres_db.pgbouncer_image_tag` | names the pooler's pgbouncer tag (otherwise the CNPG operator's), so the map can pin it |
+| `postgres_db.postgis_image_tag` | the postgis tag of the Cluster and the Jobs, default `17`; `image_digests` is looked up under it. Changing it changes the Cluster's `imageName`, so Postgres restarts (pinned or not); after a PostGIS release change run `SELECT postgis_extensions_upgrade();` in each database that has PostGIS |
 | `postgres_db.pin_cluster_image` | `true`: the postgis Cluster's image is pinned too. Off by default because a changed `imageName` restarts Postgres; the postgres-db Jobs take the digest as soon as it is listed |
 
 Keycloak (`ghcr.io/celine-eu/keycloak`) and its dbchecker render as `repository@digest`

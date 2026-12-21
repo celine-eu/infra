@@ -69,10 +69,15 @@
        `postgres_db.pin_cluster_image: true`: a changed imageName restarts Postgres (one
        instance: every service loses its database for a minute or two), so it waits for a
        window. The pooler's pgbouncer only where `postgres_db.pgbouncer_image_tag` names the
-       tag the operator would pick (the pooler rolls its two instances). */}}
+       tag the operator would pick (the pooler rolls its two instances).
+       `postgres_db.postgis_image_tag` (default "17") names the postgis tag for the Cluster and
+       the Jobs, e.g. 17-3.6-standard-trixie: changing it changes the Cluster's imageName, so
+       it restarts Postgres, pinned or not; run postgis_extensions_upgrade() after a PostGIS
+       release change. */}}
 {{- $digests := .Environment.Values | dig "image_digests" (dict) }}
 {{- $pg := .Environment.Values | dig "postgres_db" (dict) }}
-{{- $postgisDigest := $digests | dig "ghcr.io/cloudnative-pg/postgis" "17" "" }}
+{{- $postgisTag := $pg | dig "postgis_image_tag" "17" | toString }}
+{{- $postgisDigest := $digests | dig "ghcr.io/cloudnative-pg/postgis" $postgisTag "" }}
 {{- $pgbTag := $pg | dig "pgbouncer_image_tag" "" | toString }}
 {{- $pgbDigest := "" }}
 {{- if $pgbTag }}{{ $pgbDigest = $digests | dig "ghcr.io/cloudnative-pg/pgbouncer" $pgbTag "" }}{{ end }}
@@ -81,10 +86,11 @@
 {{- fail (printf "image_digests: %q is not a sha256 digest (sha256:<64 hex>)" .) }}
 {{- end }}
 {{- end }}
-{{- $postgis := ternary (printf "ghcr.io/cloudnative-pg/postgis:17@%s" $postgisDigest) "ghcr.io/cloudnative-pg/postgis:17" (ne $postgisDigest "") }}
+{{- $postgisRef := printf "ghcr.io/cloudnative-pg/postgis:%s" $postgisTag }}
+{{- $postgis := ternary (printf "%s@%s" $postgisRef $postgisDigest) $postgisRef (ne $postgisDigest "") }}
 cluster:
   name: postgis1
-  image: {{ ternary $postgis "ghcr.io/cloudnative-pg/postgis:17" ($pg | dig "pin_cluster_image" false) }}
+  image: {{ ternary $postgis $postgisRef ($pg | dig "pin_cluster_image" false) }}
   instances: 1
   {{- /* Sizing, optional per environment: `postgres_db.resources` replaces the chart's
          requests/limits, `postgres_db.parameters` overrides single Postgres parameters
