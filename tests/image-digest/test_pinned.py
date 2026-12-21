@@ -289,3 +289,34 @@ def test_pooler_pgbouncer_pinned_where_its_tag_is_named():
 def test_pooler_has_no_image_without_a_tag():
     found = images(render("0010-core.yaml.gotmpl", "postgres-db", POSTGRES))
     assert not [k for k in found if k.startswith("Pooler/")]
+
+
+# ---------------------------------------------------------------------------
+# the Barman Cloud Plugin: its own image and the sidecar it injects into Postgres pods
+# ---------------------------------------------------------------------------
+
+BARMAN = "cnpg:\n  barman_cloud:\n    enabled: true\n"
+PLUGIN = "ghcr.io/cloudnative-pg/plugin-barman-cloud"
+SIDECAR = "ghcr.io/cloudnative-pg/plugin-barman-cloud-sidecar"
+
+
+def _sidecar(objects: list[dict]) -> str:
+    return next(o["data"]["SIDECAR_IMAGE"] for o in objects
+                if o.get("kind") == "ConfigMap" and "SIDECAR_IMAGE" in (o.get("data") or {}))
+
+
+def test_barman_cloud_pins_the_plugin_and_its_sidecar():
+    override = BARMAN + f"image_digests:\n  {PLUGIN}:\n    v0.15.1: {D}\n  {SIDECAR}:\n    v0.15.1: {E}\n"
+    objects = render("0010-core.yaml.gotmpl", "barman-cloud", override)
+    assert images(objects)["Deployment/barman-cloud/barman-cloud"] == f"{PLUGIN}:v0.15.1@{D}"
+    assert _sidecar(objects) == f"{SIDECAR}:v0.15.1@{E}"
+
+
+def test_barman_cloud_without_digests_runs_the_tag():
+    objects = render("0010-core.yaml.gotmpl", "barman-cloud", BARMAN)
+    assert images(objects)["Deployment/barman-cloud/barman-cloud"] == f"{PLUGIN}:v0.15.1"
+    assert _sidecar(objects) == f"{SIDECAR}:v0.15.1"
+
+
+def test_barman_cloud_is_off_by_default():
+    assert not [o for o in render("0010-core.yaml.gotmpl", "barman-cloud", "") if o]

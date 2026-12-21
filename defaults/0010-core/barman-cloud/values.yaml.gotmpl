@@ -1,0 +1,20 @@
+{{- /* The Barman Cloud Plugin. Its two images, the plugin and the sidecar it injects into
+       the Postgres pods, are pinned from image_digests where the map lists them for the
+       chart's tag (v0.15.1 for chart 0.8.1); otherwise by tag. */}}
+{{- $digests := .Environment.Values | dig "image_digests" (dict) }}
+{{- $tag := "v0.15.1" }}
+{{- $plugin := $digests | dig "ghcr.io/cloudnative-pg/plugin-barman-cloud" $tag "" }}
+{{- $sidecar := $digests | dig "ghcr.io/cloudnative-pg/plugin-barman-cloud-sidecar" $tag "" }}
+{{- range (list $plugin $sidecar) }}
+{{- if and . (not (regexMatch "^sha256:[a-f0-9]{64}$" .)) }}
+{{- fail (printf "image_digests: %q is not a sha256 digest (sha256:<64 hex>)" .) }}
+{{- end }}
+{{- end }}
+fullnameOverride: barman-cloud
+image:
+  tag: {{ $tag }}{{ with $plugin }}@{{ . }}{{ end }}
+sidecarImage:
+  tag: {{ $tag }}{{ with $sidecar }}@{{ . }}{{ end }}
+resources:
+  requests: { cpu: 50m, memory: 64Mi }
+  limits: { memory: 256Mi }

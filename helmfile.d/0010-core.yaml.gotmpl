@@ -89,6 +89,27 @@ releases:
     labels:
       group: core
 
+  # The Barman Cloud Plugin (CNPG-I), beside the operator it must share a namespace with:
+  # postgres-db's `backup.method: plugin`. CNPG's in-tree barman leaves in 1.32. Only where
+  # this file installs the operator and `cnpg.barman_cloud.enabled` (default false); its
+  # certificates come from cert-manager, which must already be there.
+  - name: barman-cloud
+    namespace: cnpg
+    chart: cnpg/plugin-barman-cloud
+    version: 0.8.1
+    installed: {{ and (.Values | dig "cnpg" "enabled" true) (.Values | dig "cnpg" "barman_cloud" "enabled" false) }}
+    needs:
+      - cnpg/cnpg
+    values:
+      - ../defaults/0010-core/barman-cloud/values.yaml.gotmpl
+    labels:
+      group: core
+    hooks:
+      - events: [postsync]
+        showlogs: true
+        command: bash
+        args: ["-c", "kubectl -n cnpg rollout status deployment/barman-cloud --timeout=180s"]
+
   - name: postgres-db
     namespace: {{ $ns }}
     chart: ../charts/postgres-db
@@ -101,6 +122,9 @@ releases:
     {{- if (.Values | dig "cnpg" "enabled" true) }}
     needs:
       - cnpg/cnpg
+      {{- if (.Values | dig "cnpg" "barman_cloud" "enabled" false) }}
+      - cnpg/barman-cloud
+      {{- end }}
     {{- end }}
     labels:
       group: core
