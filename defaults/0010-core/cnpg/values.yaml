@@ -5,3 +5,9 @@ resources:
   requests:
     cpu: 100m
     memory: 128Mi
+
+# An operator upgrade swaps the instance manager inside the running Postgres pods instead of
+# restarting every cluster (a single-instance cluster's restart is downtime).
+config:
+  data:
+    ENABLE_INSTANCE_MANAGER_INPLACE_UPDATES: "true"
