@@ -54,9 +54,11 @@ releases:
     labels:
       group: apps
 
+  # `marquez.enabled` (default true), as superset's: false where no warehouse tool runs (prod).
   - name: marquez
     namespace: {{ $ns }}
     chart: ../charts/marquez
+    installed: {{ .Environment.Values | dig "marquez" "enabled" true }}
     createNamespace: true
     missingFileHandler: Warn
     values:

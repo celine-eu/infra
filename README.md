@@ -351,6 +351,7 @@ another namespace is chained):
 | `ingress_controller.entrypoint` | Traefik mode: the routers' entrypoint, default `websecure` |
 | `tls_setup.ingress_cluster_issuer` | a cert-manager ClusterIssuer instead of the namespace's issuer |
 | `cnpg.enabled` | default `true`; `false` where the cluster already runs the CloudNativePG operator (never where this release is installed: helmfile would remove it) |
+| `registry_accounts.enabled`, `s3_accounts.enabled`, `marquez.enabled`, `superset.enabled`, `pipelines.enabled` | default `true`. `false` where the environment does not run them (prod: no registry or S3 accounts, no warehouse tool, no pipeline); `pipelines.enabled` switches every release of `0040-pipelines`. `false` also uninstalls a release where it runs |
 | `cnpg.barman_cloud.enabled` | default `false`. `true` installs the Barman Cloud Plugin (release `barman-cloud`, chart 0.8.1 / v0.15.1) beside the operator, for `postgres_db.backup.method: plugin`; needs cert-manager. Its plugin and sidecar images are pinned from `image_digests` (tag `v0.15.1`) |
 | `celine_services.migrate_resources` | requests/limits of the services' `migrate` init container (default none) |
 

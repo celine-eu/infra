@@ -34,12 +34,15 @@ repositories:
     url: https://prefecthq.github.io/prefect-helm
 
 releases:
+  # `pipelines.enabled` (default true) switches every release in this file: false where no
+  # pipeline runs (prod). false also uninstalls them where they run.
   - name: prefect-server
     namespace: {{ $ns }}
     chart: prefect/prefect-server
     # `prefect_server.chart_version`: an environment may run a newer chart (e.g. for
     # `externalDatabase`, the connection read from a database operator's own Secret).
     version: {{ .Environment.Values | dig "prefect_server" "chart_version" "2026.2.19200223" }}
+    installed: {{ .Environment.Values | dig "pipelines" "enabled" true }}
     createNamespace: true
     missingFileHandler: Warn
     values:
@@ -52,6 +55,7 @@ releases:
     namespace: {{ $ns }}
     chart: prefect/prefect-worker
     version: 2026.2.19200223
+    installed: {{ .Environment.Values | dig "pipelines" "enabled" true }}
     createNamespace: true
     missingFileHandler: Warn
     needs:
@@ -66,6 +70,7 @@ releases:
     namespace: {{ $ns }}
     chart: ../charts/prefect-pipelines
     version: 0.1.0
+    installed: {{ .Environment.Values | dig "pipelines" "enabled" true }}
     createNamespace: true
     missingFileHandler: Warn
     needs:
@@ -92,6 +97,7 @@ releases:
     namespace: {{ $ns }}
     chart: ../charts/pg-freezer
     version: 0.1.0
+    installed: {{ .Environment.Values | dig "pipelines" "enabled" true }}
     createNamespace: true
     missingFileHandler: Warn
     values:

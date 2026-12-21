@@ -266,10 +266,13 @@ releases:
     labels:
       group: core
 
+  # `registry_accounts.enabled` (default true): false where the environment has no registry
+  # accounts to hand out (prod). false also uninstalls it where it runs.
   - name: registry-accounts
     namespace: {{ $ns }}
     chart: ../charts/registry-accounts
     version: 0.1.0
+    installed: {{ .Values | dig "registry_accounts" "enabled" true }}
     createNamespace: true
     missingFileHandler: Warn
     values:
@@ -279,10 +282,13 @@ releases:
       group: core
 
   ## S3 storage setup
+  # `s3_accounts.enabled` (default true): false where nothing in the environment uses the S3
+  # accounts (prod). false also uninstalls it where it runs.
   - name: s3-accounts
     namespace: {{ $ns }}
     chart: ../charts/s3-accounts
     version: 0.1.0
+    installed: {{ .Values | dig "s3_accounts" "enabled" true }}
     createNamespace: true
     missingFileHandler: Warn
     values:
