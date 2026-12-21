@@ -8,13 +8,14 @@ spec:
     {{- toYaml .Values.cluster.resources | nindent 4 }}
 
   instances: {{ .Values.cluster.instances }}
-  {{- /* barman's S3 client: checksums only where the store requires them (backup.s3.checksums). */}}
-  {{- with (and .Values.backup.enabled .Values.backup.s3.checksums) }}
+  {{- $method := include "postgres-db.backupMethod" . }}
+  {{- /* In-tree barman runs in the Postgres container: its S3 environment goes here (the
+         plugin's goes on its ObjectStore's sidecar). */}}
+  {{- if eq $method "barmanObjectStore" }}
+  {{- with include "postgres-db.backupEnv" . }}
   env:
-    - name: AWS_REQUEST_CHECKSUM_CALCULATION
-      value: {{ . | quote }}
-    - name: AWS_RESPONSE_CHECKSUM_VALIDATION
-      value: {{ . | quote }}
+    {{- . | nindent 4 }}
+  {{- end }}
   {{- end }}
   imageName: {{ .Values.cluster.image }}
   storage:
@@ -24,32 +25,18 @@ spec:
       {{- range $key, $value := .Values.cluster.parameters }}
       {{ $key }}: {{ $value | quote }}
       {{- end }}
-  {{- if .Values.backup.enabled }}
+  {{- if and .Values.backup.enabled (eq $method "barmanObjectStore") }}
   backup:
     barmanObjectStore:
-      destinationPath: {{ .Values.backup.destinationPath | quote }}
-      {{- if .Values.backup.gcs.applicationCredentials }}
-      googleCredentials:
-        applicationCredentials:
-          name: cnpg-backup-gcs
-          key: credentials.json
-      {{- else }}
-      {{- if .Values.backup.s3.endpointURL }}
-      endpointURL: {{ .Values.backup.s3.endpointURL | quote }}
-      {{- end }}
-      s3Credentials:
-        accessKeyId:
-          name: cnpg-backup-s3
-          key: S3_ACCESS_KEY_ID
-        secretAccessKey:
-          name: cnpg-backup-s3
-          key: S3_SECRET_ACCESS_KEY
-      {{- end }}
-      wal:
-        compression: {{ .Values.backup.compression }}
-      data:
-        compression: {{ .Values.backup.compression }}
+      {{- include "postgres-db.barmanConfiguration" . | nindent 6 }}
     retentionPolicy: {{ .Values.backup.retentionPolicy | quote }}
+  {{- end }}
+  {{- if and .Values.backup.enabled (eq $method "plugin") }}
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: {{ include "postgres-db.objectStoreName" . }}
   {{- end }}
   managed:
     roles:

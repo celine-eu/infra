@@ -439,6 +439,9 @@ none, need every pod sized. These keys are optional; unset, the pods render as b
 | `postgres_db.parameters` | single Postgres parameters over the defaults. Move `shared_buffers` (default 2GB) and `effective_cache_size` (6GB) with the memory |
 | `postgres_db.pooler_resources` | each pgbouncer pod. Default none |
 | `postgres_db.job_resources` | the post-deploy Jobs (grants, table tuning). Default none |
+| `postgres_db.backup.method` | `barmanObjectStore` (default: CNPG's in-tree backup, removed in CNPG 1.32) or `plugin`: the Barman Cloud Plugin (an ObjectStore named `backup.objectStoreName` or the cluster's, the cluster's WAL archiver, a plugin ScheduledBackup). The plugin needs CNPG >= 1.30 with the plugin installed. Both keep the same `destinationPath` layout |
+| `postgres_db.backup.gcs.existingSecret` | a Secret already in the namespace holding the GCS key (key `backup.gcs.existingSecretKey`, default `gcs.json`) instead of `backup.gcs.applicationCredentials` |
+| `postgres_db.backup.immediate` | `plugin`: a first base backup as soon as the ScheduledBackup exists |
 | `tls_setup.cert_manager.resources.<part>` | `controller`, `webhook`, `cainjector`, `startupapicheck`. Default none |
 | `auth_setup.dashboard_resources` | the dashboard Deployment. Default none |
 | `legal.resources` | the legal host. Default none |

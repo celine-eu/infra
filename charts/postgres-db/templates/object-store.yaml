@@ -1,0 +1,17 @@
+{{- if and .Values.backup.enabled (eq (include "postgres-db.backupMethod" .) "plugin") }}
+# The Barman Cloud Plugin's object store (backup.method: plugin): WAL continuously, base
+# backups on the ScheduledBackup's schedule, kept for backup.retentionPolicy.
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: {{ include "postgres-db.objectStoreName" . }}
+spec:
+  configuration:
+    {{- include "postgres-db.barmanConfiguration" . | nindent 4 }}
+  retentionPolicy: {{ .Values.backup.retentionPolicy | quote }}
+  {{- with include "postgres-db.backupEnv" . }}
+  instanceSidecarConfiguration:
+    env:
+      {{- . | nindent 6 }}
+  {{- end }}
+{{- end }}

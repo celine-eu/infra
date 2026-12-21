@@ -83,6 +83,14 @@ poolers: []
 
 backup:
   enabled: false
+  # barmanObjectStore: CNPG's in-tree backup (deprecated, removed in CNPG 1.32). plugin: the
+  # Barman Cloud Plugin (an ObjectStore, the cluster's WAL archiver, a plugin ScheduledBackup);
+  # needs the plugin beside an operator >= 1.30. Same destinationPath layout for both.
+  method: barmanObjectStore
+  # plugin: the ObjectStore's name; empty, the cluster's.
+  objectStoreName: ""
+  # plugin: take a base backup as soon as the ScheduledBackup is created.
+  immediate: false
   destinationPath: ""
   retentionPolicy: "7d"
   schedule: "0 2 * * *"
@@ -91,6 +99,9 @@ backup:
   # destinationPath must use gs:// prefix
   gcs:
     applicationCredentials: ""  # full JSON string of GCS service account key
+    # Or a Secret already in the namespace that holds the key (the chart makes none).
+    existingSecret: ""
+    existingSecretKey: gcs.json
   # S3-compatible (AWS, MinIO, etc.)
   # destinationPath must use s3:// prefix
   s3:

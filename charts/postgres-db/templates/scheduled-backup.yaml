@@ -8,5 +8,14 @@ spec:
   backupOwnerReference: self
   cluster:
     name: {{ .Values.cluster.name }}
+  {{- if eq (include "postgres-db.backupMethod" .) "plugin" }}
+  {{- if .Values.backup.immediate }}
+  immediate: true
+  {{- end }}
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io
+  {{- else }}
   method: barmanObjectStore
+  {{- end }}
 {{- end }}

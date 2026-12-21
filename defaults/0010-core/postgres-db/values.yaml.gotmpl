@@ -315,8 +315,13 @@ backup:
   retentionPolicy: {{ .Environment.Values | dig "postgres_db" "backup" "retentionPolicy" "7d" | quote }}
   schedule: {{ .Environment.Values | dig "postgres_db" "backup" "schedule" "0 2 * * *" | quote }}
   compression: {{ .Environment.Values | dig "postgres_db" "backup" "compression" "gzip" | quote }}
+  method: {{ .Environment.Values | dig "postgres_db" "backup" "method" "barmanObjectStore" | quote }}
+  objectStoreName: {{ .Environment.Values | dig "postgres_db" "backup" "objectStoreName" "" | quote }}
+  immediate: {{ .Environment.Values | dig "postgres_db" "backup" "immediate" false }}
   gcs:
     applicationCredentials: {{ .Environment.Values | dig "postgres_db" "backup" "gcs" "applicationCredentials" "" | quote }}
+    existingSecret: {{ .Environment.Values | dig "postgres_db" "backup" "gcs" "existingSecret" "" | quote }}
+    existingSecretKey: {{ .Environment.Values | dig "postgres_db" "backup" "gcs" "existingSecretKey" "gcs.json" | quote }}
   s3:
     endpointURL: {{ .Environment.Values | dig "postgres_db" "backup" "s3" "endpointURL" "" | quote }}
     accessKey: {{ .Environment.Values | dig "postgres_db" "backup" "s3" "accessKey" "" | quote }}
