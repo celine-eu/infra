@@ -35,6 +35,16 @@ data:
     pass_access_token = true
     pass_user_headers = true
     reverse_proxy = true
+    {{- with .Values.oauth2Proxy.trustedProxyIps }}
+    # Only the ingress controller may set X-Forwarded-* (auth_setup.trusted_proxy_ips).
+    trusted_proxy_ips = [ {{ range $i, $c := . }}{{ if $i }}, {{ end }}{{ $c | quote }}{{ end }} ]
+    {{- end }}
+    {{- with .Values.oauth2Proxy.codeChallengeMethod }}
+    code_challenge_method = {{ . | quote }}
+    {{- end }}
+    {{- with .Values.oauth2Proxy.signingAlgs }}
+    oidc_enabled_signing_algs = [ {{ range $i, $a := . }}{{ if $i }}, {{ end }}{{ $a | quote }}{{ end }} ]
+    {{- end }}
 
     # allow service account access using a token
     skip_jwt_bearer_tokens = true

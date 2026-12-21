@@ -247,6 +247,12 @@ def test_oauth2_proxy_pinned_where_its_tag_is_named():
     assert found["Deployment/oauth2-proxy/oauth2-proxy"] == f"quay.io/oauth2-proxy/oauth2-proxy:v7.12.0@{D}"
 
 
+def test_oauth2_proxy_unnamed_runs_the_patched_tag_not_the_charts():
+    """Unset, the tag is v7.15.6, not the chart's (8.3.1) v7.12.0 (CVE-2026-34457, -40575)."""
+    found = images(render("0020-auth.yaml.gotmpl", "oauth2-proxy", ""))
+    assert found["Deployment/oauth2-proxy/oauth2-proxy"] == "quay.io/oauth2-proxy/oauth2-proxy:v7.15.6"
+
+
 POSTGRES = """postgres_db:
   sync_environment: prod
   warehouse_tools: [prefect]
