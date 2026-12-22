@@ -71,7 +71,7 @@ releases:
             echo "🔍 Checking CNPG webhook availability..."
             for i in {1..30}; do
               if kubectl run --rm -i --quiet=true -n cnpg test-conn-$i \
-                --image=curlimages/curl:8.7.1 \
+                --image=curlimages/curl:8.24.0 \
                 --restart=Never \
                 -- curl -sk https://cnpg-webhook-service.cnpg.svc:443/healthz >/dev/null 2>&1; then
                 echo "✅ CNPG webhook service is reachable."

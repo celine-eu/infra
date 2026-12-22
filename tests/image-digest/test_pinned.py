@@ -173,7 +173,7 @@ POLICIES_SHELL = """policies_shell:
      "ghcr.io/celine-eu/celine-policies", "v9.9.9",
      ["Deployment/policies-shell/bootstrap", "Deployment/policies-shell/shell"]),
     ("0050-celine-services.yaml.gotmpl", "policies-shell", POLICIES_SHELL,
-     "curlimages/curl", "8.21.0", ["Deployment/policies-shell/bootstrap-record"]),
+     "curlimages/curl", "8.24.0", ["Deployment/policies-shell/bootstrap-record"]),
     ("0030-apps.yaml.gotmpl", "mosquitto-go-auth", "",
      "ghcr.io/lhns/mosquitto-go-auth", "3.3.0-mosquitto_2.0.22", ["Deployment/mqtt-mosquitto/mosquitto"]),
 ])
@@ -204,7 +204,7 @@ def test_legal_pins_its_image():
 
 def test_unlisted_images_of_the_same_pod_stay_on_their_tag():
     found = images(render("0050-celine-services.yaml.gotmpl", "policies-shell",
-                          POLICIES_SHELL + digests("curlimages/curl", "8.21.0")))
+                          POLICIES_SHELL + digests("curlimages/curl", "8.24.0")))
     assert "@" not in found["Deployment/policies-shell/shell"]
 
 
