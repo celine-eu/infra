@@ -9,7 +9,8 @@ spec:
     - Ingress
 ---
 {{- /* ...except from the namespace itself, the namespaces in `allowNamespaces` and the pods
-       in `allowPods` (namespace and pod selector in one peer: both must match).
+       in `allowPods` (namespace and pod selector in one peer: both must match). An `allowPods`
+       entry with `ports` gets a rule of its own, admitting it to those ports only.
        Egress stays open: no policy here selects it. */}}
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -30,6 +31,7 @@ spec:
                 values: {{ toJson . }}
         {{- end }}
         {{- range .Values.allowPods }}
+        {{- if not .ports }}
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: {{ .namespace | quote }}
@@ -39,3 +41,21 @@ spec:
               {{ $k }}: {{ $v | quote }}
               {{- end }}
         {{- end }}
+        {{- end }}
+    {{- range .Values.allowPods }}
+    {{- if .ports }}
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .namespace | quote }}
+          podSelector:
+            matchLabels:
+              {{- range $k, $v := .labels }}
+              {{ $k }}: {{ $v | quote }}
+              {{- end }}
+      ports:
+        {{- range .ports }}
+        - { port: {{ . }}, protocol: TCP }
+        {{- end }}
+    {{- end }}
+    {{- end }}

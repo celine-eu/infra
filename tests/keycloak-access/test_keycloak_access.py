@@ -970,3 +970,30 @@ def test_realms_is_a_non_empty_list_of_names(realms):
     result = traefik_render("keycloak", ADMIN_PUBLIC + f"    realms: {realms}\n")
     assert result.returncode != 0
     assert "keycloak.admin_public.realms" in result.stderr
+
+
+
+# ---------------------------------------------------------------------------
+# user event metrics (keycloak.user_event_metrics), off unless asked
+# ---------------------------------------------------------------------------
+
+
+def keycloak_command(docs: list[dict]) -> list[str]:
+    return containers(docs, "StatefulSet")["keycloak"]["command"]
+
+
+def test_user_event_metrics_are_off_unless_asked(keycloak_dev):
+    assert not [a for a in keycloak_command(keycloak_dev) if "event-metrics" in a or "--features" in a]
+
+
+def test_user_event_metrics_switch_turns_on_the_feature_and_its_options():
+    docs = docs_of(render("0020-auth.yaml.gotmpl", "keycloak", override=(
+        "keycloak:\n  user_event_metrics:\n    enabled: true\n"
+        "    tags: [realm, clientId]\n    events: [login, login_error]\n")))
+    command = keycloak_command(docs)
+    assert "--features=user-event-metrics" in command
+    assert "--event-metrics-user-enabled=true" in command
+    assert "--event-metrics-user-tags=realm,clientId" in command
+    assert "--event-metrics-user-events=login,login_error" in command
+    # before the realm import, after `start`
+    assert command.index("start") < command.index("--event-metrics-user-enabled=true")

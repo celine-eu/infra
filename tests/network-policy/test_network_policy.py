@@ -10,7 +10,8 @@ through helmfile (release `celine-network-policy`, group `core`).
   default `ingress`) where infra installs it, else `ingress-nginx`, unless
   `network_policy.ingress_namespace` names another.
 - `network_policy.allow_pods` admits single workloads of another namespace: namespace and
-  pod labels in one peer (both must match); an entry without either stops the render.
+  pod labels in one peer (both must match); an entry without either stops the render. With
+  `ports`, that workload gets a rule of its own, to those TCP ports only.
 - `network_policy.pod_security` labels the namespace (enforce, warn, audit, version) from a
   presync hook; a level other than privileged, baseline or restricted stops the render.
 
@@ -239,3 +240,31 @@ def test_allow_pods_entry_without_namespace_or_labels_stops_the_render(entry, ne
     result = render("example", ON + "  allow_pods:\n" + entry)
     assert result.returncode != 0
     assert needle in result.stderr
+
+
+SCRAPER = ("  allow_pods:\n"
+           "    - namespace: observability-agent\n"
+           "      labels: {app.kubernetes.io/name: example-agent}\n"
+           "      ports: [9000, 9187]\n")
+
+
+def test_allow_pods_with_ports_admits_that_workload_to_those_ports_only():
+    pols = policies(render("example", ON + PODS + SCRAPER[len("  allow_pods:\n"):]))
+    rules = pols["allow-perimeter"]["spec"]["ingress"]
+    scraper = {"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "observability-agent"}},
+               "podSelector": {"matchLabels": {"app.kubernetes.io/name": "example-agent"}}}
+    # not in the all-ports rule...
+    assert scraper not in [p for p in rules[0]["from"]]
+    assert "ports" not in rules[0]
+    # ...but in its own, with exactly those ports
+    [own] = [r for r in rules if scraper in r["from"]]
+    assert own["from"] == [scraper]
+    assert own["ports"] == [{"port": 9000, "protocol": "TCP"}, {"port": 9187, "protocol": "TCP"}]
+    # entries without ports are unchanged
+    assert len(pod_peers({"spec": {"ingress": [rules[0]]}})) == 2
+
+
+def test_allow_pods_ports_must_be_numbers():
+    result = render("example", ON + "  allow_pods:\n    - namespace: a\n      labels: {b: c}\n      ports: [metrics]\n")
+    assert result.returncode != 0
+    assert "port numbers" in result.stderr

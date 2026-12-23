@@ -18,7 +18,11 @@
        - `keycloak.backchannel_dynamic: true`: requests on the Service (back channel) get
          back-channel URLs on the Service, while issuers stay on the public URL.
        - `ingress_controller.annotations: traefik` and `tls_setup.ingress_cluster_issuer`:
-         as for the other Ingresses. */}}
+         as for the other Ingresses.
+       - `keycloak.user_event_metrics.enabled: true`: metrics of user events on the
+         management port's /metrics (sign-ins, sign-in errors, ... by realm), for a scraper
+         to see failed sign-ins without reading logs. `tags` (realm, idp, clientId; default
+         realm: more tags, more series) and `events` (default every user event) narrow them. */}}
 {{- $kcPublic := .Environment.Values | dig "keycloak" "public_url" (printf "https://keycloak.%s" .Environment.Values.domain) | toString | trimSuffix "/" }}
 {{- $kcHost := $kcPublic | trimPrefix "https://" | trimPrefix "http://" }}
 {{- $realmImport := ne (.Environment.Values | dig "keycloak" "realm_import" true | toString) "false" }}
@@ -63,6 +67,18 @@ command:
   - "start"
   - "--spi-events-listener-jboss-logging-success-level=info"
   - "--spi-events-listener-jboss-logging-error-level=warn"
+  {{- with .Environment.Values | dig "keycloak" "user_event_metrics" (dict) }}
+  {{- if .enabled }}
+  - "--features=user-event-metrics"
+  - "--event-metrics-user-enabled=true"
+  {{- with .tags }}
+  - "--event-metrics-user-tags={{ join "," . }}"
+  {{- end }}
+  {{- with .events }}
+  - "--event-metrics-user-events={{ join "," . }}"
+  {{- end }}
+  {{- end }}
+  {{- end }}
   {{- if $realmImport }}
   - "--import-realm"
   {{- end }}

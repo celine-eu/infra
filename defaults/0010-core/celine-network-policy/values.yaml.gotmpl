@@ -8,7 +8,9 @@
          `{namespace, labels}`, each admitting only that namespace's pods carrying every one
          of `labels` (a shared Keycloak admits the one service that calls its Service, not
          the whole namespace). Both keys are required, `labels` non-empty: an entry without
-         them would admit a whole namespace, or those labels anywhere. */}}
+         them would admit a whole namespace, or those labels anywhere. Optional `ports`, TCP
+         port numbers: those ports only (a metrics scraper reaches the metrics ports, not
+         the applications). */}}
 {{- $np := .Values | dig "network_policy" (dict) }}
 {{- $ic := .Values | dig "ingress_controller" (dict) }}
 {{- $ingressNs := "ingress-nginx" }}
@@ -25,6 +27,15 @@ allowNamespaces: {{ concat (list $ingressNs "cnpg") ($np | dig "allow_namespaces
 {{- if or (not $ns) (not $labels) }}
 {{- fail (printf "network_policy.allow_pods: every entry needs `namespace` and non-empty `labels`, got %v" .) }}
 {{- end }}
-{{- $pods = append $pods (dict "namespace" $ns "labels" $labels) }}
+{{- $entry := dict "namespace" $ns "labels" $labels }}
+{{- with . | dig "ports" (list) }}
+{{- range . }}
+{{- if not (regexMatch "^[0-9]+$" (toString .)) }}
+{{- fail (printf "network_policy.allow_pods: ports are TCP port numbers, got %v" .) }}
+{{- end }}
+{{- end }}
+{{- $_ := set $entry "ports" . }}
+{{- end }}
+{{- $pods = append $pods $entry }}
 {{- end }}
 allowPods: {{ $pods | toJson }}
