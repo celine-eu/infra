@@ -997,3 +997,15 @@ def test_user_event_metrics_switch_turns_on_the_feature_and_its_options():
     assert "--event-metrics-user-events=login,login_error" in command
     # before the realm import, after `start`
     assert command.index("start") < command.index("--event-metrics-user-enabled=true")
+
+
+@pytest.mark.parametrize("setting", [
+    "    enabled: true\n",                       # neither tags nor events
+    "    enabled: true\n    tags: [realm]\n",    # tags only
+    "    enabled: false\n",
+])
+def test_user_event_metrics_renders_with_any_subset_of_its_keys(setting):
+    docs = docs_of(render("0020-auth.yaml.gotmpl", "keycloak", override="keycloak:\n  user_event_metrics:\n" + setting))
+    command = keycloak_command(docs)
+    assert ("--event-metrics-user-enabled=true" in command) == ("true" in setting)
+    assert not [a for a in command if a.startswith("--event-metrics-user-events")]

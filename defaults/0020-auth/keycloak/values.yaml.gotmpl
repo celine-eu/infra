@@ -67,16 +67,15 @@ command:
   - "start"
   - "--spi-events-listener-jboss-logging-success-level=info"
   - "--spi-events-listener-jboss-logging-error-level=warn"
-  {{- with .Environment.Values | dig "keycloak" "user_event_metrics" (dict) }}
-  {{- if .enabled }}
+  {{- $uem := .Environment.Values | dig "keycloak" "user_event_metrics" (dict) }}
+  {{- if $uem | dig "enabled" false }}
   - "--features=user-event-metrics"
   - "--event-metrics-user-enabled=true"
-  {{- with .tags }}
+  {{- with $uem | dig "tags" (list) }}
   - "--event-metrics-user-tags={{ join "," . }}"
   {{- end }}
-  {{- with .events }}
+  {{- with $uem | dig "events" (list) }}
   - "--event-metrics-user-events={{ join "," . }}"
-  {{- end }}
   {{- end }}
   {{- end }}
   {{- if $realmImport }}
